@@ -11,6 +11,7 @@ local Kernel = {
 }
 
 _G.AETHER = Kernel
+Kernel.adminAuthenticated = (_G.AETHER_ADMIN_AUTHENTICATED == true)
 
 local function log(message)
   io.write("[AETHER] " .. tostring(message) .. "\n")
@@ -33,7 +34,16 @@ end
 local compatOK, compatibility = pcall(dofile, ROOT .. "/Compatibility/MineOS.lua")
 if compatOK then
   Kernel.compatibility = compatibility
+  Kernel.compatibility = compatibility
+  compatibility.adminAuthenticated = Kernel.adminAuthenticated
   log("MineOS compatibility services loaded")
+  if Kernel.adminAuthenticated then
+    local status = compatibility.status()
+    log("Admin session: authenticated")
+    log("MineOS access: " .. tostring(status.mineOS))
+  else
+    log("Admin session: not authenticated")
+  end
 else
   log("Compatibility module unavailable: " .. tostring(compatibility))
 end
