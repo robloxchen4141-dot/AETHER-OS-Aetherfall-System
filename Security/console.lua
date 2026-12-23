@@ -1,6 +1,6 @@
 -- AETHERFALL SECURITY CONSOLE
 -- Local PIN gate with animated loading ring and blinking ADMIN WARNING.
--- IMPORTANT: This demo PIN is embedded in the public repository. It is not secret.
+-- This demonstration PIN is embedded in the public repository.
 
 local component = require("component")
 local event = require("event")
@@ -44,66 +44,70 @@ local function centered(y, value, color)
   put(x, y, s, color)
 end
 
-local function frame(t, count)
+local function drawScreen(now, entered)
   clear(BG)
-  local warningOn = math.floor(t * 2) % 2 == 0
   centered(2, "AETHERFALL // SECURITY GATE", CYAN)
-  if warningOn then
+  if math.floor(now * 2) % 2 == 0 then
     centered(4, "!! ADMIN WARNING !!", RED)
   else
     centered(4, "   ADMIN WARNING   ", 0x6A2020)
   end
 
   local ring = {"|", "/", "-", "\\", "-", "/"}
-  local spin = ring[(math.floor(t * 8) % #ring) + 1]
-  centered(math.max(6, math.floor(height / 2) - 3), spin .. "  INITIALIZING SECURE SESSION  " .. spin, 0x55DDFE)
-  centered(math.max(8, math.floor(height / 2) - 1), "JAILBREAK [ADMIN]", WHITE)
-  put(3, height - 2, "AETHERPOSTBIOS SECURITY // LOCAL AUTHENTICATION", MUTED)
+  local spin = ring[(math.floor(now * 8) % #ring) + 1]
+  centered(math.max(6, math.floor(height / 2) - 4),
+    spin .. "  INITIALIZING SECURE SESSION  " .. spin, CYAN)
+  centered(math.max(8, math.floor(height / 2) - 2),
+    "JAILBREAK [ADMIN]", WHITE)
+
+  local y = math.min(height - 5, math.floor(height / 2) + 1)
+  centered(y, "ENTER ADMIN PIN", WHITE)
+  centered(y + 2, "PIN: " .. string.rep("*", #entered) .. "_", CYAN)
+  centered(math.min(height - 2, y + 4),
+    "ENTER = CONFIRM   BACKSPACE = DELETE", MUTED)
+  put(3, height, "AETHERPOSTBIOS SECURITY // LOCAL AUTHENTICATION", MUTED)
 end
 
 local function waitForKey(timeout)
-  local start = computer.uptime()
-  while computer.uptime() - start < timeout do
+  local started = computer.uptime()
+  while computer.uptime() - started < timeout do
     local name = event.pull(0.2)
     if name == "key_down" then return true end
   end
   return false
 end
 
-frame(0, 0)
-
 local entered = ""
 local maxLength = 32
 local started = computer.uptime()
 local timeout = 60
 local accepted = false
-local lastFrame = -1
 
 while computer.uptime() - started < timeout do
-  local now = computer.uptime()
-  local tick = math.floor(now * 10)
-  if tick ~= lastFrame then
-    frame(now, #entered)
-    lastFrame = tick
-    local y = math.min(height - 5, math.floor(height / 2) + 2)
-    centered(y, "ENTER ADMIN PIN", WHITE)
-    put(math.max(2, math.floor(width / 2) - 10), y + 2, "PIN: " .. string.rep("*", #entered) .. "_", CYAN)
-    centered(math.min(height - 2, y + 4), "ENTER = CONFIRM   BACKSPACE = DELETE", MUTED)
-    local warningY = math.min(height - 7, y - 2)
-    if math.floor(now * 2) % 2 == 0 then
-      centered(warningY, "ADMIN WARNING: RESTRICTED ACCESS", RED)
-    end
-  end
+  drawScreen(computer.uptime(), entered)
 
-  local name, address, char, code = event.pull(0.1)
+  local name, address, char, code = event.pull(0.15)
   if name == "key_down" then
-    if code == 28 then
-      accepted = entered == ADMIN_PIN
+    -- OpenComputers normally supplies char as a numeric Unicode codepoint.
+    -- Accept a string too, to tolerate alternate keyboard/event implementations.
+    local isEnter = (code == 28) or (char == 13) or (char == "\r")
+    local isBackspace = (code == 14) or (char == 8) or (char == "\b")
+
+    if isEnter then
+      accepted = string.lower(entered) == string.lower(ADMIN_PIN)
       break
-    elseif code == 14 then
+    elseif isBackspace then
       entered = entered:sub(1, -2)
-    elseif type(char) == "number" and char >= 32 and char <= 126 and #entered < maxLength then
-      entered = entered .. string.char(char)
+    else
+      local typed
+      if type(char) == "number" and char >= 32 and char <= 126 then
+        typed = string.char(char)
+      elseif type(char) == "string" and #char == 1 then
+        typed = char
+      end
+      if typed and #entered < maxLength then
+        entered = entered .. typed
+      end
     end
   end
 end
