@@ -1,18 +1,28 @@
 -- AETHER OS MineOS compatibility discovery layer
--- Never writes to, renames, formats, or installs onto the MineOS disk.
+-- Read-only discovery and launch; never writes to the MineOS HDD.
 local component = require("component")
 local filesystem = require("filesystem")
 
 local Compatibility = {}
 
+local function mountedFilesystems()
+  local mounts = {}
+  for address, mountPoint in filesystem.mounts() do
+    mounts[address] = mountPoint
+  end
+  return mounts
+end
+
 function Compatibility.findInstallations()
   local found = {}
+  local mounts = mountedFilesystems()
+
   for address in component.list("filesystem") do
     local proxy = component.proxy(address)
     local label = ""
     pcall(function() label = proxy.getLabel() or "" end)
 
-    local mount = filesystem.get(address)
+    local mount = mounts[address]
     if mount and filesystem.exists(mount .. "/OS.lua") then
       found[#found + 1] = {
         address = address,
@@ -22,6 +32,7 @@ function Compatibility.findInstallations()
       }
     end
   end
+
   table.sort(found, function(a, b)
     if a.label ~= b.label then
       if a.label == "MineOS HDD" then return true end
@@ -30,6 +41,7 @@ function Compatibility.findInstallations()
     end
     return a.address < b.address
   end)
+
   return found
 end
 
@@ -47,8 +59,6 @@ function Compatibility.bootMineOS()
   local installation, reason = Compatibility.findMineOS()
   if not installation then return false, reason end
 
-  -- Execute the original MineOS entry point from its existing mount.
-  -- No files are copied to or changed on the MineOS HDD.
   local chunk, loadError = loadfile(installation.osFile)
   if not chunk then return false, loadError end
 
@@ -61,7 +71,7 @@ function Compatibility.status()
   return {
     api = "OpenOS component/filesystem APIs preserved",
     mineOS = "MineOS HDD discovery and non-destructive launch available",
-    policy = "Original MineOS disk is read/run in place; no install or formatting"
+    policy = "Original MineOS disk is read/run in place; no installation or formatting"
   }
 end
 
