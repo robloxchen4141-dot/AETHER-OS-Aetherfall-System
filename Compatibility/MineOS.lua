@@ -1,13 +1,27 @@
 -- AETHER OS MineOS compatibility layer
--- Read-only: never writes to, renames, formats, or installs onto MineOS HDD.
+-- Authenticated, read-only access to the existing MineOS installation.
+-- This module never modifies, formats, renames, or installs onto the MineOS disk.
+
 local component = require("component")
 local filesystem = require("filesystem")
 
 local Compatibility = {}
 local MINEOS_LABEL = "MineOS HDD"
-local MINEOS_MOUNT = "/mnt/068" -- confirmed on the user's current OpenOS setup
+local MINEOS_MOUNT = "/mnt/068" -- verified mount on the current test computer
+
+local function isAdmin()
+  return _G.AETHER_ADMIN_AUTHENTICATED == true
+end
+
+function Compatibility.isAdmin()
+  return isAdmin()
+end
 
 function Compatibility.findMineOS()
+  if not isAdmin() then
+    return nil, "ACCESS DENIED: Aetherfall admin authentication required"
+  end
+
   for address in component.list("filesystem") do
     local proxy = component.proxy(address)
     local label = ""
@@ -19,12 +33,14 @@ function Compatibility.findMineOS()
           address = address,
           mount = MINEOS_MOUNT,
           label = label,
-          osFile = MINEOS_MOUNT .. "/OS.lua"
+          osFile = MINEOS_MOUNT .. "/OS.lua",
+          readOnly = true
         }
       end
-      return nil, "MineOS HDD was detected, but " .. MINEOS_MOUNT .. "/OS.lua was not found"
+      return nil, "MineOS HDD detected, but " .. MINEOS_MOUNT .. "/OS.lua was not found"
     end
   end
+
   return nil, "No filesystem labeled '" .. MINEOS_LABEL .. "' was found"
 end
 
@@ -34,23 +50,22 @@ function Compatibility.findInstallations()
   return {}
 end
 
-function Compatibility.bootMineOS()
-  local installation, reason = Compatibility.findMineOS()
-  if not installation then return false, reason end
-
-  local chunk, loadError = loadfile(installation.osFile)
-  if not chunk then return false, loadError end
-
-  local ok, result = pcall(chunk)
-  if not ok then return false, result end
-  return true, result
-end
-
 function Compatibility.status()
+  if not isAdmin() then
+    return {
+      authenticated = false,
+      mineOS = "ACCESS DENIED",
+      policy = "Authenticate through AETHERPOSTBIOS first"
+    }
+  end
+
+  local installation, reason = Compatibility.findMineOS()
   return {
-    api = "OpenOS component/filesystem APIs preserved",
-    mineOS = "MineOS HDD detected by label and checked at confirmed mount",
-    policy = "Original MineOS disk is read/run in place; no installation or formatting"
+    authenticated = true,
+    mineOS = installation and "CONNECTED" or "NOT FOUND",
+    mount = installation and installation.mount or nil,
+    reason = reason,
+    policy = "Authenticated read-only access; MineOS files and accounts are preserved"
   }
 end
 
