@@ -69,4 +69,32 @@ function Compatibility.status()
   }
 end
 
+
+-- Start MineOS through AETHERPOSTBIOS instead of the removed MineOS EFI.
+-- The MineOS OS.lua must first be patched with patch-mineos.lua.
+function Compatibility.bootMineOS()
+  if not isAdmin() then
+    return false, "ACCESS DENIED: Aetherfall admin authentication required"
+  end
+
+  local installation, reason = Compatibility.findMineOS()
+  if not installation then return false, reason end
+
+  local file, openReason = io.open(installation.osFile, "rb")
+  if not file then return false, "Cannot read MineOS OS.lua: " .. tostring(openReason) end
+  local source = file:read("*a")
+  file:close()
+
+  if not source:find("AETHER_MINEOS_BOOT_PROXY", 1, true) then
+    return false, "MineOS OS.lua is not AETHER-patched. Run Compatibility/patch-mineos.lua first."
+  end
+
+  local chunk, loadError = loadfile(installation.osFile)
+  if not chunk then return false, "MineOS syntax/load error: " .. tostring(loadError) end
+
+  local ok, result = xpcall(chunk, debug.traceback)
+  if not ok then return false, result end
+  return true, result
+end
+
 return Compatibility
