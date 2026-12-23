@@ -34,7 +34,7 @@ local function paint()
 end
 
 paint()
-computer.sleep(1)
+os.sleep(1)
 
 local ok, err = xpcall(function()
   dofile(ROOT .. "/Kernel/init.lua")
