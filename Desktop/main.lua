@@ -189,7 +189,11 @@ local function drawWindow()
     else
       textAt(x + 3, y + 5, "Compatibility module unavailable.", 0xFF6060)
     end
-    textAt(x + 3, y + math.min(hh - 3, 11), "MineOS boot handoff is not implemented yet.", C.muted)
+    textAt(x + 3, y + math.min(hh - 3, 11), "Press 4 to launch MineOS through AETHER.", C.muted)
+  elseif activeWindow.kind == "booterror" then
+    textAt(x + 3, y + 3, "MINEOS COULD NOT START", 0xFF7777)
+    textAt(x + 3, y + 5, tostring(activeWindow.message or "Unknown error"), C.white, nil, ww - 6)
+    textAt(x + 3, y + 7, "Check the OpenOS terminal for details.", C.muted)
   else
     textAt(x + 3, y + 3, "AETHER OS  /  AETHERFALL", C.cyan)
     textAt(x + 3, y + 5, "EDITION       AETHERFALL", C.white)
@@ -201,13 +205,14 @@ end
 
 local function drawMenu()
   if not menuOpen then return end
-  local mw, mh = math.min(29, w - 2), math.min(9, h - 3)
+  local mw, mh = math.min(29, w - 2), math.min(10, h - 3)
   local x, y = 2, h - mh - 2
   drawPanel(x, y, mw, mh, "AETHER CONTROL")
   textAt(x + 2, y + 3, "1  System Center", C.white)
   textAt(x + 2, y + 4, "2  AethertxV12", C.ice)
   textAt(x + 2, y + 5, "3  MineOS status", C.white)
-  textAt(x + 2, y + 6, "Q  Exit desktop", C.muted)
+  textAt(x + 2, y + 6, "4  Boot MineOS", C.cyan)
+  textAt(x + 2, y + 7, "Q  Exit desktop", C.muted)
 end
 
 local function redraw()
@@ -226,6 +231,23 @@ local function openWindow(kind, title)
   redraw()
 end
 
+local function bootMineOS()
+  local compatibility = _G.AETHER and _G.AETHER.compatibility
+  if not compatibility or not compatibility.bootMineOS then
+    activeWindow = {kind="booterror", title="MINEOS BOOT ERROR", message="Compatibility module unavailable."}
+    menuOpen = false
+    redraw()
+    return
+  end
+  local ok, reason = compatibility.bootMineOS()
+  if not ok then
+    io.stderr:write("[AETHER] MineOS boot failed: " .. tostring(reason) .. "\\n")
+    activeWindow = {kind="booterror", title="MINEOS BOOT ERROR", message=tostring(reason)}
+    menuOpen = false
+    redraw()
+  end
+end
+
 local function handleTouch(x, y)
   if y >= h - 1 and x <= 13 then
     menuOpen = not menuOpen
@@ -233,10 +255,11 @@ local function handleTouch(x, y)
     return
   end
   if menuOpen then
-    local my = h - math.min(9, h - 3) - 2
+    local my = h - math.min(10, h - 3) - 2
     if y == my + 3 then openWindow("system", "SYSTEM CENTER")
     elseif y == my + 4 then openWindow("graphics", "AETHERTX V12")
     elseif y == my + 5 then openWindow("mineos", "MINEOS STATUS")
+    elseif y == my + 6 then bootMineOS()
     else menuOpen = false; redraw() end
     return
   end
@@ -267,6 +290,7 @@ while running do
     elseif ch == string.byte("1") then openWindow("system", "SYSTEM CENTER")
     elseif ch == string.byte("2") then openWindow("graphics", "AETHERTX V12")
     elseif ch == string.byte("3") then openWindow("mineos", "MINEOS STATUS")
+    elseif ch == string.byte("4") then bootMineOS()
     end
   end
 
