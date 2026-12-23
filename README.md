@@ -24,7 +24,7 @@ A modular Lua operating-system project for OpenComputers Rebooted 1.21.1.
 ## Important compatibility and hardware notes
 
 This is an early development build, not a finished replacement for OpenOS or MineOS.
-The compatibility module discovers MineOS installations; it does not yet boot MineOS.
+The compatibility adapter can start a compatible MineOS OS.lua through AETHERPOSTBIOS by redirecting MineOS's boot-filesystem lookup in memory. It does not patch or write to the MineOS HDD. The adapter checks for the expected MineOS startup expression and stops safely if the installed version differs.
 The normal OpenComputers component APIs are left intact.
 
 Standard OpenComputers GPUs draw character cells, not arbitrary physical pixels.
