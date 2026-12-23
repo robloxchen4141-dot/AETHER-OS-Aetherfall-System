@@ -172,9 +172,24 @@ local function drawWindow()
     textAt(x + 3, y + 7, "REFRESH      60 FPS TARGET (BEST EFFORT)", C.muted)
     textAt(x + 3, y + 8, "OUTPUT       OPENCOMPUTERS GPU CELLS", C.muted)
   elseif activeWindow.kind == "mineos" then
-    textAt(x + 3, y + 3, "MINEOS COMPATIBILITY", C.cyan)
-    textAt(x + 3, y + 5, "MineOS installation discovery: AVAILABLE", C.white)
-    textAt(x + 3, y + 6, "Direct MineOS boot integration: IN DEVELOPMENT", C.muted)
+    textAt(x + 3, y + 3, "MINEOS COMPATIBILITY // AUTHORIZED ACCESS", C.cyan)
+    local compat = _G.AETHER and _G.AETHER.compatibility
+    if not (_G.AETHER and _G.AETHER.adminAuthenticated) then
+      textAt(x + 3, y + 5, "SECURITY: ACCESS DENIED", 0xFF6060)
+      textAt(x + 3, y + 6, "Authenticate in AETHERPOSTBIOS first.", C.muted)
+    elseif compat then
+      local status = compat.status()
+      textAt(x + 3, y + 5, "SECURITY: ADMIN SESSION VERIFIED", 0x55FF88)
+      textAt(x + 3, y + 6, "MINEOS DRIVE: " .. tostring(status.mineOS), C.white)
+      textAt(x + 3, y + 7, "MOUNT: " .. tostring(status.mount or "not available"), C.muted)
+      textAt(x + 3, y + 8, "ACCESS MODE: READ ONLY (DATA PRESERVED)", C.ice)
+      if status.reason then
+        textAt(x + 3, y + 9, tostring(status.reason), 0xFFCC77, nil, ww - 6)
+      end
+    else
+      textAt(x + 3, y + 5, "Compatibility module unavailable.", 0xFF6060)
+    end
+    textAt(x + 3, y + math.min(hh - 3, 11), "MineOS boot handoff is not implemented yet.", C.muted)
   else
     textAt(x + 3, y + 3, "AETHER OS  /  AETHERFALL", C.cyan)
     textAt(x + 3, y + 5, "EDITION       AETHERFALL", C.white)
