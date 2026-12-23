@@ -34,7 +34,6 @@ end
 local compatOK, compatibility = pcall(dofile, ROOT .. "/Compatibility/MineOS.lua")
 if compatOK then
   Kernel.compatibility = compatibility
-  Kernel.compatibility = compatibility
   compatibility.adminAuthenticated = Kernel.adminAuthenticated
   log("MineOS compatibility services loaded")
   if Kernel.adminAuthenticated then
