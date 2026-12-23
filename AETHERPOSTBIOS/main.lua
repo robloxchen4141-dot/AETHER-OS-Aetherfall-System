@@ -137,7 +137,8 @@ while true do
     "[ OK ] Screen component detected",
     "[ OK ] OpenOS runtime available",
     "",
-    "Press CTRL + ALT + ENTER for warm restart",
+    "POST-BIOS INFO: CTRL + ALT + ENTER (3x)",
+    "Then press ENTER at the security warning.",
     "Security sequence: " .. tostring(readCount()) .. " / 3",
     "",
     "Starting AETHER Kernel..."
