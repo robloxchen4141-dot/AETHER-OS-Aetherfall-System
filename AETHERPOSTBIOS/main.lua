@@ -113,7 +113,7 @@ local function runSecurityRoutine()
     event.pull(2)
     return
   end
-  local ok, runError = xpcall(chunk, debug.traceback)
+  local ok, authenticated = xpcall(chunk, debug.traceback)
   if not ok then
     draw(0x5A0000, 0xFFFFFF, {
       "SECURITY ROUTINE ERROR",
@@ -122,7 +122,9 @@ local function runSecurityRoutine()
       "Normal boot will continue."
     })
     event.pull(2)
+    return false
   end
+  return authenticated == true
 end
 
 -- Warm restart loop: no shutdown, reboot(), EEPROM write or MineOS disk write.
@@ -146,7 +148,9 @@ while true do
     writeCount(count)
     if count >= 3 then
       if securityWarning() then
-        runSecurityRoutine()
+        _G.AETHER_ADMIN_AUTHENTICATED = runSecurityRoutine()
+      else
+        _G.AETHER_ADMIN_AUTHENTICATED = false
       end
       writeCount(0)
     end
