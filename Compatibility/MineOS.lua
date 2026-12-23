@@ -1,58 +1,37 @@
--- AETHER OS MineOS compatibility discovery layer
--- Read-only discovery and launch; never writes to the MineOS HDD.
+-- AETHER OS MineOS compatibility layer
+-- Read-only: never writes to, renames, formats, or installs onto MineOS HDD.
 local component = require("component")
 local filesystem = require("filesystem")
 
 local Compatibility = {}
+local MINEOS_LABEL = "MineOS HDD"
+local MINEOS_MOUNT = "/mnt/068" -- confirmed on the user's current OpenOS setup
 
-local function mountedFilesystems()
-  local mounts = {}
-  for address, mountPoint in filesystem.mounts() do
-    mounts[address] = mountPoint
-  end
-  return mounts
-end
-
-function Compatibility.findInstallations()
-  local found = {}
-  local mounts = mountedFilesystems()
-
+function Compatibility.findMineOS()
   for address in component.list("filesystem") do
     local proxy = component.proxy(address)
     local label = ""
     pcall(function() label = proxy.getLabel() or "" end)
 
-    local mount = mounts[address]
-    if mount and filesystem.exists(mount .. "/OS.lua") then
-      found[#found + 1] = {
-        address = address,
-        mount = mount,
-        label = label,
-        osFile = mount .. "/OS.lua"
-      }
+    if label == MINEOS_LABEL then
+      if filesystem.exists(MINEOS_MOUNT .. "/OS.lua") then
+        return {
+          address = address,
+          mount = MINEOS_MOUNT,
+          label = label,
+          osFile = MINEOS_MOUNT .. "/OS.lua"
+        }
+      end
+      return nil, "MineOS HDD was detected, but " .. MINEOS_MOUNT .. "/OS.lua was not found"
     end
   end
-
-  table.sort(found, function(a, b)
-    if a.label ~= b.label then
-      if a.label == "MineOS HDD" then return true end
-      if b.label == "MineOS HDD" then return false end
-      return a.label < b.label
-    end
-    return a.address < b.address
-  end)
-
-  return found
+  return nil, "No filesystem labeled '" .. MINEOS_LABEL .. "' was found"
 end
 
-function Compatibility.findMineOS()
-  local installations = Compatibility.findInstallations()
-  for _, installation in ipairs(installations) do
-    if installation.label == "MineOS HDD" then
-      return installation
-    end
-  end
-  return nil, "No filesystem labeled 'MineOS HDD' with OS.lua was found"
+function Compatibility.findInstallations()
+  local installation = Compatibility.findMineOS()
+  if installation then return {installation} end
+  return {}
 end
 
 function Compatibility.bootMineOS()
@@ -70,7 +49,7 @@ end
 function Compatibility.status()
   return {
     api = "OpenOS component/filesystem APIs preserved",
-    mineOS = "MineOS HDD discovery and non-destructive launch available",
+    mineOS = "MineOS HDD detected by label and checked at confirmed mount",
     policy = "Original MineOS disk is read/run in place; no installation or formatting"
   }
 end
