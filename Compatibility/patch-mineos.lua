@@ -22,10 +22,15 @@ if source:find("AETHER_MINEOS_BOOT_PROXY", 1, true) then
   return true
 end
 
-local count = 0
-local patched = source:gsub(expected, function()
-  count = count + 1
-  return [=[
+local startPos, endPos = source:find(expected, 1, true)
+if not startPos then
+  error("Unsupported MineOS OS.lua layout: expected boot handoff line not found; no changes made.")
+end
+if source:find(expected, endPos + 1, true) then
+  error("Unsupported MineOS OS.lua layout: boot handoff line occurs more than once; no changes made.")
+end
+
+local replacement = [=[
 -- AETHER_MINEOS_BOOT_PROXY
 -- The original MineOS EFI supplied the boot filesystem through EEPROM data.
 -- AETHERPOSTBIOS replaces that handoff by locating the MineOS HDD by label.
@@ -47,11 +52,7 @@ if not bootFilesystemProxy.exists("/OS.lua") then
   error("AETHER MineOS loader: /OS.lua missing on MineOS HDD")
 end
 ]=]
-end)
-
-if count ~= 1 then
-  error("Unsupported MineOS OS.lua layout: expected boot handoff line exactly once; no changes made.")
-end
+local patched = source:sub(1, startPos - 1) .. replacement .. source:sub(endPos + 1)
 
 local existingBackup = readAll(backup)
 if not existingBackup then
