@@ -1,19 +1,12 @@
 -- AETHERFALL SECURITY CONSOLE
 -- Local PIN gate with animated loading ring and blinking ADMIN WARNING.
--- The PIN itself is stored only on the user's local OpenOS filesystem.
+-- IMPORTANT: This demo PIN is embedded in the public repository. It is not secret.
 
 local component = require("component")
 local event = require("event")
 local computer = require("computer")
 
-local PIN_FILE = "/home/AETHER-OS/Security/admin.pin"
-local pinFile = io.open(PIN_FILE, "r")
-local ADMIN_PIN = nil
-if pinFile then
-  ADMIN_PIN = pinFile:read("*l")
-  pinFile:close()
-  if ADMIN_PIN then ADMIN_PIN = ADMIN_PIN:gsub("%r", "") end
-end
+local ADMIN_PIN = "0810servertine"
 
 local gpuAddress = component.list("gpu")()
 local screenAddress = component.list("screen")()
@@ -78,13 +71,6 @@ local function waitForKey(timeout)
 end
 
 frame(0, 0)
-if not ADMIN_PIN or ADMIN_PIN == "" then
-  centered( math.max(10, math.floor(height / 2) + 2), "ACCESS LOCKED - PIN FILE MISSING", RED)
-  put(3, math.min(height - 3,  math.floor(height / 2) + 4), PIN_FILE, MUTED)
-  centered(height - 1, "No admin session granted. Press any key.", WHITE)
-  waitForKey(15)
-  return
-end
 
 local entered = ""
 local maxLength = 32
