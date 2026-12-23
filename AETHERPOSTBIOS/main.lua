@@ -117,7 +117,7 @@ local function runSecurityRoutine()
   if not ok then
     draw(0x5A0000, 0xFFFFFF, {
       "SECURITY ROUTINE ERROR",
-      tostring(runError),
+      tostring(err),
       "",
       "Normal boot will continue."
     })
