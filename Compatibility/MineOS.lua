@@ -23,9 +23,12 @@ function Compatibility.findInstallations()
     end
   end
   table.sort(found, function(a, b)
-    if a.label == "MineOS HDD" then return true end
-    if b.label == "MineOS HDD" then return false end
-    return a.label < b.label
+    if a.label ~= b.label then
+      if a.label == "MineOS HDD" then return true end
+      if b.label == "MineOS HDD" then return false end
+      return a.label < b.label
+    end
+    return a.address < b.address
   end)
   return found
 end
