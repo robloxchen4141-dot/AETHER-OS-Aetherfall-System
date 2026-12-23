@@ -126,3 +126,6 @@ else
 end
 centered(height - 2, "Press any key to return.", CYAN)
 waitForKey(20)
+
+-- Return an explicit authentication result to AETHERPOSTBIOS.
+return accepted
