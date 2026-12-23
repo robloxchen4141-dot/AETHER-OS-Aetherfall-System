@@ -34,8 +34,7 @@ local function paint()
 end
 
 paint()
-os.sleep(1)
-
+-- No startup delay: avoids sleep API differences between environments.
 local ok, err = xpcall(function()
   dofile(ROOT .. "/Kernel/init.lua")
 end, debug.traceback)
