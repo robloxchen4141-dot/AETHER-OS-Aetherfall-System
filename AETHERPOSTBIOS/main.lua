@@ -6,6 +6,7 @@
 local component = require("component")
 local computer = require("computer")
 local event = require("event")
+local filesystem = require("filesystem")
 
 local ROOT = "/home/AETHER-OS"
 local STATE_DIR = ROOT .. "/Security"
@@ -39,10 +40,9 @@ local function readCount()
 end
 
 local function writeCount(value)
-  if not filesystem then
-    -- use OpenOS filesystem only for creating the AETHER-owned state folder
+  if not filesystem.exists(STATE_DIR) then
+    filesystem.makeDirectory(STATE_DIR)
   end
-  os.execute("mkdir -p " .. STATE_DIR)
   local f = io.open(STATE_FILE, "w")
   if not f then return false end
   f:write(tostring(value))
